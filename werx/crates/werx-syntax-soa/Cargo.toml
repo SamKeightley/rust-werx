@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "werx-syntax-soa"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+werx-lexer = { path = "../werx-lexer" }
+
+[lints]
+workspace = true
