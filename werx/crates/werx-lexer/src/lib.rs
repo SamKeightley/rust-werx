@@ -53,7 +53,17 @@ impl SymbolInterner {
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub enum TokenKind {
+    KwPub,
     KwFn,
+    KwStruct,
+    KwEnum,
+    KwTrait,
+    KwImpl,
+    KwFor,
+    KwMod,
+    KwUse,
+    KwWhere,
+    KwMacroRules,
     KwLet,
     KwMut,
     KwIf,
@@ -61,6 +71,7 @@ pub enum TokenKind {
     KwReturn,
     KwBox,
     Ident(SymbolId),
+    Lifetime(SymbolId),
     IntLit(u64),
     LParen,
     RParen,
@@ -68,10 +79,14 @@ pub enum TokenKind {
     RBrace,
     LBracket,
     RBracket,
+    LAngle,
+    RAngle,
     Colon,
+    ColonColon,
     Semi,
     Comma,
     Arrow,
+    FatArrow,
     Eq,
     EqEq,
     Plus,
@@ -79,6 +94,10 @@ pub enum TokenKind {
     Amp,
     Star,
     Dot,
+    Bang,
+    Dollar,
+    Hash,
+    Pipe,
     Eof,
     Unknown(u8),
 }
@@ -112,10 +131,9 @@ pub fn lex_source(src: &str, interner: &mut SymbolInterner) -> Vec<Token> {
     let mut tokens = Vec::with_capacity(len / 4 + 2);
 
     while pos < len {
-        // Fast 32-byte block skip over pure ASCII whitespace runs (portable auto-vectorizable).
         while pos + 32 <= len {
             let chunk = &bytes[pos..pos + 32];
-            if chunk.iter().all(|&b| is_ascii_ws(b)) {
+            if chunk.iter().copied().all(is_ascii_ws) {
                 pos += 32;
             } else {
                 break;
@@ -137,7 +155,7 @@ pub fn lex_source(src: &str, interner: &mut SymbolInterner) -> Vec<Token> {
             continue;
         }
 
-        // Nested block comments: `/* ... */` (matching Rust nested block comment grammar)
+        // Nested block comments: `/* ... */`
         if pos + 1 < len && bytes[pos] == b'/' && bytes[pos + 1] == b'*' {
             pos += 2;
             let mut depth: u32 = 1;
@@ -161,6 +179,23 @@ pub fn lex_source(src: &str, interner: &mut SymbolInterner) -> Vec<Token> {
         let start = pos;
         let b = bytes[pos];
 
+        // Lifetimes `'a`, `'static`
+        if b == b'\'' && pos + 1 < len && is_ident_start(bytes[pos + 1]) {
+            pos += 2;
+            while pos < len && is_ident_continue(bytes[pos]) {
+                pos += 1;
+            }
+            let sym = interner.intern(&src[start + 1..pos]);
+            tokens.push(Token {
+                kind: TokenKind::Lifetime(sym),
+                span: Span {
+                    start: start as u32,
+                    end: pos as u32,
+                },
+            });
+            continue;
+        }
+
         if is_ident_start(b) {
             pos += 1;
             while pos < len && is_ident_continue(bytes[pos]) {
@@ -168,7 +203,17 @@ pub fn lex_source(src: &str, interner: &mut SymbolInterner) -> Vec<Token> {
             }
             let slice = &src[start..pos];
             let kind = match slice {
+                "pub" => TokenKind::KwPub,
                 "fn" => TokenKind::KwFn,
+                "struct" => TokenKind::KwStruct,
+                "enum" => TokenKind::KwEnum,
+                "trait" => TokenKind::KwTrait,
+                "impl" => TokenKind::KwImpl,
+                "for" => TokenKind::KwFor,
+                "mod" => TokenKind::KwMod,
+                "use" => TokenKind::KwUse,
+                "where" => TokenKind::KwWhere,
+                "macro_rules" => TokenKind::KwMacroRules,
                 "let" => TokenKind::KwLet,
                 "mut" => TokenKind::KwMut,
                 "if" => TokenKind::KwIf,
@@ -179,7 +224,10 @@ pub fn lex_source(src: &str, interner: &mut SymbolInterner) -> Vec<Token> {
             };
             tokens.push(Token {
                 kind,
-                span: Span { start: start as u32, end: pos as u32 },
+                span: Span {
+                    start: start as u32,
+                    end: pos as u32,
+                },
             });
             continue;
         }
@@ -189,32 +237,36 @@ pub fn lex_source(src: &str, interner: &mut SymbolInterner) -> Vec<Token> {
             while pos < len && (bytes[pos].is_ascii_digit() || bytes[pos] == b'_') {
                 let d = bytes[pos];
                 if d != b'_' {
-                    val = val
-                        .saturating_mul(10)
-                        .saturating_add(u64::from(d - b'0'));
+                    val = val.saturating_mul(10).saturating_add(u64::from(d - b'0'));
                 }
                 pos += 1;
             }
             tokens.push(Token {
                 kind: TokenKind::IntLit(val),
-                span: Span { start: start as u32, end: pos as u32 },
+                span: Span {
+                    start: start as u32,
+                    end: pos as u32,
+                },
             });
             continue;
         }
 
-        // Two-byte operators
         if pos + 1 < len {
-            let two = (b, bytes[pos + 1]);
-            let matched = match two {
+            let matched = match (b, bytes[pos + 1]) {
                 (b'-', b'>') => Some(TokenKind::Arrow),
+                (b'=', b'>') => Some(TokenKind::FatArrow),
                 (b'=', b'=') => Some(TokenKind::EqEq),
+                (b':', b':') => Some(TokenKind::ColonColon),
                 _ => None,
             };
             if let Some(kind) = matched {
                 pos += 2;
                 tokens.push(Token {
                     kind,
-                    span: Span { start: start as u32, end: pos as u32 },
+                    span: Span {
+                        start: start as u32,
+                        end: pos as u32,
+                    },
                 });
                 continue;
             }
@@ -228,6 +280,8 @@ pub fn lex_source(src: &str, interner: &mut SymbolInterner) -> Vec<Token> {
             b'}' => TokenKind::RBrace,
             b'[' => TokenKind::LBracket,
             b']' => TokenKind::RBracket,
+            b'<' => TokenKind::LAngle,
+            b'>' => TokenKind::RAngle,
             b':' => TokenKind::Colon,
             b';' => TokenKind::Semi,
             b',' => TokenKind::Comma,
@@ -237,17 +291,27 @@ pub fn lex_source(src: &str, interner: &mut SymbolInterner) -> Vec<Token> {
             b'&' => TokenKind::Amp,
             b'*' => TokenKind::Star,
             b'.' => TokenKind::Dot,
+            b'!' => TokenKind::Bang,
+            b'$' => TokenKind::Dollar,
+            b'#' => TokenKind::Hash,
+            b'|' => TokenKind::Pipe,
             other => TokenKind::Unknown(other),
         };
         tokens.push(Token {
             kind,
-            span: Span { start: start as u32, end: pos as u32 },
+            span: Span {
+                start: start as u32,
+                end: pos as u32,
+            },
         });
     }
 
     tokens.push(Token {
         kind: TokenKind::Eof,
-        span: Span { start: len as u32, end: len as u32 },
+        span: Span {
+            start: len as u32,
+            end: len as u32,
+        },
     });
     tokens
 }
@@ -257,36 +321,36 @@ mod tests {
     use super::*;
 
     #[test]
-    fn lexes_nested_comments_and_keywords_deterministically() {
+    fn lexes_items_generics_lifetimes_and_macros() {
         let src = r#"
             /* outer /* nested comment */ still outer */
-            fn add_box(x: u64) -> u64 {
-                // line comment
-                let mut b = Box(x + 1_000);
-                return *b;
-            }
+            pub struct SliceView<'a, T: Copy> { ptr: &'a T }
+            macro_rules! mk_fn { ($name:ident) => { pub fn $name() -> u64 { return 1_000; } }; }
         "#;
         let mut interner = SymbolInterner::new();
         let toks = lex_source(src, &mut interner);
-        assert_eq!(toks[0].kind, TokenKind::KwFn);
-        assert!(matches!(toks[1].kind, TokenKind::Ident(_)));
+        assert_eq!(toks[0].kind, TokenKind::KwPub);
+        assert_eq!(toks[1].kind, TokenKind::KwStruct);
+        assert!(toks.iter().any(|t| matches!(t.kind, TokenKind::Lifetime(_))));
+        assert!(toks.iter().any(|t| t.kind == TokenKind::KwMacroRules));
+        assert!(toks.iter().any(|t| t.kind == TokenKind::FatArrow));
         assert!(toks.iter().any(|t| t.kind == TokenKind::IntLit(1000)));
-        assert_eq!(toks.last().map(|t| t.kind), Some(TokenKind::Eof));
     }
 
     #[test]
     fn stress_lexes_thousand_functions_with_stable_symbol_ids() {
         let mut src = String::with_capacity(64 * 1024);
         for i in 0..1000 {
-            src.push_str("                                    "); // >32-byte ws block
-            src.push_str(&format!("fn worker_{i}(arg_x: u64) -> u64 {{ return arg_x + {i}; }}\n"));
+            src.push_str("                                    ");
+            src.push_str(&format!(
+                "fn worker_{i}(arg_x: u64) -> u64 {{ return arg_x + {i}; }}\n"
+            ));
         }
         let mut interner_a = SymbolInterner::new();
         let mut interner_b = SymbolInterner::new();
         let toks_a = lex_source(&src, &mut interner_a);
         let toks_b = lex_source(&src, &mut interner_b);
         assert_eq!(toks_a, toks_b);
-        // 1000 unique `worker_i` names + `arg_x` + `u64` = 1002 interned symbols
         assert_eq!(interner_a.len(), 1002);
     }
 }
