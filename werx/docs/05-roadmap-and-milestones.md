@@ -36,36 +36,35 @@ Issues are toggled on in repository settings).
   and item-producing macros.
 - [x] Implement `werx-bcast` 128-bit alpha-invariant BCAST semantic hasher and `.rsk` binary
   capsule Dekker interchange bridge.
+- [x] Implement `werx-workspace` Phase-2 `WorkspaceEnv` multi-crate signature freezer,
+  `AbiEquivClass` layout clustering, and BCAST incremental rebuild cutoff planner.
 - [ ] Scale expression/pattern grammar (`match`, closures, `async`/`await`, slices, `where` clauses)
   to parse `../library/core` end-to-end.
 - [ ] Build out-of-process content-hashed `proc_macro` Wasm/RPC bridge for legacy `#[derive]`
   crates (`serde`, `clap`, `tokio`).
-- [ ] Wire Phase-2 `WorkspaceEnv` multi-crate parallel signature freezer over `Bcast128`.
 
 ---
 
-## Milestone 2: PCE Elaborator, Two-Speed Borrow Solver & Automatic Laminar Strata Uplift
+## Milestone 2: PCE Elaborator, Two-Speed Borrow Solver & Automatic Laminar Strata Uplift (In Progress)
 
-- [ ] Build `werx-elaborate` bidirectional type/coercion solver with quiescent literal/`!` fallback
-  and ordered autoderef/autoref probing.
-- [ ] Implement pre-indexed trait discrimination tree solver emitting acyclic `TraitWitnessNode`
-  certificates.
-- [ ] Implement Tier-A $O(N)$ structured capability bitmask solver + Tier-B demand-driven Polonius
-  origin solver.
-- [ ] Integrate ULSC whole-function capability inference (`tag < val < mut < iso`), automatic
-  Laminar Strata (`S0..S3`) allocation demotion, and Perceus (`S2`) in-place drop-slot reuse for
-  unmodified Rust code.
-- [ ] Add conservative raw-pointer provenance fallback (`RefToRawPtr`) and per-field transitive
-  unwind drop-flag elaboration.
+- [x] Bootstrap `werx-elaborate` PCE typechecker, minimal-depth autoderef/autoref coercion solver,
+  pre-indexed trait witness synthesizer, raw-pointer provenance pinning (`RefToRawPtr`), and Tier-A
+  structured linearity/view bitmask emitter verified by `werx-pce-kernel`.
+- [ ] Extend `werx-elaborate` with quiescent integer/float/`!` literal fallback and Tier-B
+  demand-driven Polonius origin solver.
+- [ ] Integrate ULSC whole-function capability inference (`tag < val < mut < iso`), loop-scratch
+  (`S0LoopScratch`), and Perceus (`S2PerceusReuse`) in-place drop-slot reuse across enum matches.
+- [ ] Add per-field transitive unwind drop-flag elaboration for `S1CallerDps` destination slots.
 
 ---
 
-## Milestone 3: Two-Tier Native x86-64/AArch64 Backend & Direct PE32+/ELF64 Linker
+## Milestone 3: Two-Tier Native x86-64/AArch64 Backend & Direct PE32+/ELF64 Linker (In Progress)
 
-- [ ] Implement ABI-Equivalence Class generic code sharing + register-witness (`LayoutWitness`)
-  polymorphism for dev and cold release paths.
-- [ ] Build `werx-codegen` Tier-0 two-pass linear register allocator and native x86-64 / AArch64
-  instruction emitter (cross-pollinated with ULSC `ulsc-condense` / `ulsc-codegen-native`).
+- [x] Bootstrap `werx-codegen` Tier-0 two-pass linear register allocator and LLVM-free x86-64
+  (SysV & Win64) + AArch64 machine-code condenser (`werx-abi-v1` capability register pinning +
+  `#![forbid(unsafe_code)]` architectural instruction simulator).
+- [ ] Lower structured `Gamma` / `Theta` RVSDG control-flow regions and `LayoutWitness` cold-path
+  polymorphism in `werx-codegen`.
 - [ ] Build Tier-1 bounded equality-saturation RVSDG optimizer backed by `QF_ABV` SMT rule proofs
   and width-parametric `SimdTile` strip-mining.
 - [ ] Build `werx-linker` direct memory-mapped PE32+ (Windows) and ELF64 (Linux) synthesizer with

@@ -17,16 +17,19 @@ cargo test --manifest-path werx/Cargo.toml
 pwsh ./werx/scripts/verify.ps1  # Windows
 ```
 
-## Workspace Crates
+## Workspace Crates (9-Crate `#![forbid(unsafe_code)]` Pipeline)
 
 | Crate | Responsibility |
 |---|---|
 | `werx-lexer` | Chunked UTF-8 lexical scanner for Rust items, generics, lifetimes, macros & symbols |
 | `werx-syntax-soa` | Cache-packed `FlatSyntaxStore` parser, Set-of-Scopes hygiene & Tarski fixed-point globs |
-| `werx-pce-kernel` | Linear-time $O(N)$ Proof-Carrying Elaboration (PCE) type/trait/borrow verifier |
+| `werx-workspace` | Phase-2 `WorkspaceEnv` parallel signature freezer, ABI-equiv classes & BCAST rebuild cutoff |
+| `werx-elaborate` | PCE typechecker, ordered autoderef/coercion solver & Tier-A linearity/view bitmask elaborator |
+| `werx-pce-kernel` | Trusted linear-time $O(N)$ Proof-Carrying Elaboration (PCE) type/trait/borrow verifier |
 | `werx-refine` | Decidable Difference-Bound Matrix (DBM) range & zero-panic index prover |
 | `werx-rvsdg` | Placement-RVSDG IR, ULSC Laminar Strata (`S0..S3`), AoS-to-SoA planner & `QF_ABV` SMT emitter |
 | `werx-bcast` | ULSC 128-bit alpha-invariant BCAST semantic hasher & `.rsk` binary capsule Dekker bridge |
+| `werx-codegen` | Tier-0 LLVM-free native x86-64 (SysV/Win64) & AArch64 machine-code condenser + verifier |
 
 ## Documentation Index
 
