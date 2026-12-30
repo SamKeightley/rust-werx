@@ -8,16 +8,18 @@ applications** (Editions 2015 through 2024) without relying on `rustc`'s multi-I
 or LLVM, while automatically uplifting compiled programs with compile-time and runtime
 optimizations adapted from frontier systems research and the Dekker / ULSC architecture.
 
-## Quick Verification
+## Quick Verification & CLI Self-Check
 
 ```sh
 cargo test --manifest-path werx/Cargo.toml
+cargo run --manifest-path werx/Cargo.toml -p werx-cli -- self-check
+
 # Or run the full fmt + clippy (-D warnings) + unsafe-forbid + test gate:
 ./werx/scripts/verify.sh        # Linux / macOS
 pwsh ./werx/scripts/verify.ps1  # Windows
 ```
 
-## Workspace Crates (9-Crate `#![forbid(unsafe_code)]` Pipeline)
+## Workspace Crates (11-Crate `#![forbid(unsafe_code)]` Source-to-Executable Pipeline)
 
 | Crate | Responsibility |
 |---|---|
@@ -27,9 +29,11 @@ pwsh ./werx/scripts/verify.ps1  # Windows
 | `werx-elaborate` | PCE typechecker, ordered autoderef/coercion solver & Tier-A linearity/view bitmask elaborator |
 | `werx-pce-kernel` | Trusted linear-time $O(N)$ Proof-Carrying Elaboration (PCE) type/trait/borrow verifier |
 | `werx-refine` | Decidable Difference-Bound Matrix (DBM) range & zero-panic index prover |
-| `werx-rvsdg` | Placement-RVSDG IR, ULSC Laminar Strata (`S0..S3`), AoS-to-SoA planner & `QF_ABV` SMT emitter |
+| `werx-rvsdg` | Placement-RVSDG IR, `S0` stack/loop demotion, `S2` Perceus slot reuse, `Gamma`/`Theta` & SMT |
 | `werx-bcast` | ULSC 128-bit alpha-invariant BCAST semantic hasher & `.rsk` binary capsule Dekker bridge |
-| `werx-codegen` | Tier-0 LLVM-free native x86-64 (SysV/Win64) & AArch64 machine-code condenser + verifier |
+| `werx-codegen` | Tier-0 LLVM-free x86-64 (SysV/Win64) & AArch64 condenser (`Gamma`/`Theta`) + silicon verifier |
+| `werx-linker` | Direct PE32+ (Windows `.exe`) & ELF64 (Linux) synthesizer with in-place function hot-patching |
+| `werx-cli` | Unified `cargo-werx` end-to-end driver compiling `.rs` -> verified PE32+/ELF64 + `.rsk` capsule |
 
 ## Documentation Index
 

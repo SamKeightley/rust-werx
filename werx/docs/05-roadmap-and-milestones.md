@@ -50,10 +50,12 @@ Issues are toggled on in repository settings).
 - [x] Bootstrap `werx-elaborate` PCE typechecker, minimal-depth autoderef/autoref coercion solver,
   pre-indexed trait witness synthesizer, raw-pointer provenance pinning (`RefToRawPtr`), and Tier-A
   structured linearity/view bitmask emitter verified by `werx-pce-kernel`.
+- [x] Implement `S0LoopScratch` (`Theta` loop-latch slot reuse) and Perceus (`S2PerceusReuse`)
+  in-place dead-`Box` slot recycling in `werx-rvsdg`.
 - [ ] Extend `werx-elaborate` with quiescent integer/float/`!` literal fallback and Tier-B
   demand-driven Polonius origin solver.
-- [ ] Integrate ULSC whole-function capability inference (`tag < val < mut < iso`), loop-scratch
-  (`S0LoopScratch`), and Perceus (`S2PerceusReuse`) in-place drop-slot reuse across enum matches.
+- [ ] Integrate ULSC whole-function capability inference (`tag < val < mut < iso`) across ADTs and
+  enum `match` transforms.
 - [ ] Add per-field transitive unwind drop-flag elaboration for `S1CallerDps` destination slots.
 
 ---
@@ -63,21 +65,23 @@ Issues are toggled on in repository settings).
 - [x] Bootstrap `werx-codegen` Tier-0 two-pass linear register allocator and LLVM-free x86-64
   (SysV & Win64) + AArch64 machine-code condenser (`werx-abi-v1` capability register pinning +
   `#![forbid(unsafe_code)]` architectural instruction simulator).
-- [ ] Lower structured `Gamma` / `Theta` RVSDG control-flow regions and `LayoutWitness` cold-path
-  polymorphism in `werx-codegen`.
+- [x] Lower structured `Gamma` (`if/else`) diamonds and `Theta` (`loop`) back-edges in
+  `werx-codegen` across x86-64 SysV, x86-64 Win64, and AArch64.
+- [x] Build `werx-linker` direct deterministic PE32+ (Windows `.exe`) and ELF64 (Linux) executable
+  synthesizer with trampoline jump tables and in-place function hot-patching.
+- [ ] Add `LayoutWitness` cold-path polymorphism and C static-archive (`.a`/`.lib`) ingestion.
 - [ ] Build Tier-1 bounded equality-saturation RVSDG optimizer backed by `QF_ABV` SMT rule proofs
   and width-parametric `SimdTile` strip-mining.
-- [ ] Build `werx-linker` direct memory-mapped PE32+ (Windows) and ELF64 (Linux) synthesizer with
-  sub-20ms in-place function hot-patching and C static-archive ingestion.
 
 ---
 
-## Milestone 4: 3-Way Differential Bisimulation (`tests/ui` + Miri), Dekker `.rsk` Bridge & `cargo werx`
+## Milestone 4: 3-Way Differential Bisimulation (`tests/ui` + Miri), Dekker `.rsk` Bridge & `cargo werx` (In Progress)
 
+- [x] Ship `werx-cli` (`cargo-werx`) end-to-end driver orchestrating `WorkspaceEnv`,
+  `werx-elaborate`, `werx-pce-kernel`, `werx-rvsdg`, `werx-bcast`, `werx-codegen`, and
+  `werx-linker` with multi-architecture `self-check`.
+- [ ] Connect `werx-bcast` `.rsk` capsules directly to `stkeigh/dekker`'s `ulsc-lens` crate.
 - [ ] Build `werx-bisim` automated 3-way trace comparator (`rustc + Miri` vs. `MiniRust` vs.
   `werx`) with AST/IR delta shrinking across `../tests/ui`.
-- [ ] Ship `cargo werx` drop-in workspace daemon for zero-config compilation of unmodified Cargo
-  projects (Wedge 1).
-- [ ] Connect `werx-bcast` `.rsk` capsules directly to `SamKeightley/dekker`'s `ulsc-lens` crate.
 - [ ] Gate opt-in frontier extensions (`?Move`, `?Leak`, disjoint `view` borrows, `SoaVec<T>`, and
   lexical `using` capability ABI `werx-abi-v1`).

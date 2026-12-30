@@ -4,7 +4,7 @@
 $ErrorActionPreference = "Stop"
 $Manifest = Join-Path $PSScriptRoot "..\Cargo.toml"
 
-Get-ChildItem (Join-Path $PSScriptRoot "..\crates\*\src\lib.rs") | ForEach-Object {
+Get-ChildItem (Join-Path $PSScriptRoot "..\crates\*\src\*.rs") | ForEach-Object {
     $content = Get-Content $_.FullName -Raw
     if ($content -notmatch '#!\[forbid\(unsafe_code\)\]') {
         throw "Missing #![forbid(unsafe_code)] in $($_.FullName)"

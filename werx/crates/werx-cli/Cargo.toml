@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "werx-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "cargo-werx"
+path = "src/main.rs"
+
+[dependencies]
+werx-bcast = { path = "../werx-bcast" }
+werx-codegen = { path = "../werx-codegen" }
+werx-elaborate = { path = "../werx-elaborate" }
+werx-lexer = { path = "../werx-lexer" }
+werx-linker = { path = "../werx-linker" }
+werx-pce-kernel = { path = "../werx-pce-kernel" }
+werx-refine = { path = "../werx-refine" }
+werx-rvsdg = { path = "../werx-rvsdg" }
+werx-syntax-soa = { path = "../werx-syntax-soa" }
+werx-workspace = { path = "../werx-workspace" }
+
+[lints]
+workspace = true

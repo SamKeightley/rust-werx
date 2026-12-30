@@ -5,9 +5,10 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST="${ROOT_DIR}/Cargo.toml"
 
-for crate_lib in "${ROOT_DIR}"/crates/*/src/lib.rs; do
-  grep -q '#!\[forbid(unsafe_code)\]' "$crate_lib" || {
-    echo "Missing #![forbid(unsafe_code)] in $crate_lib" >&2
+for crate_rs in "${ROOT_DIR}"/crates/*/src/lib.rs "${ROOT_DIR}"/crates/*/src/main.rs; do
+  [ -f "$crate_rs" ] || continue
+  grep -q '#!\[forbid(unsafe_code)\]' "$crate_rs" || {
+    echo "Missing #![forbid(unsafe_code)] in $crate_rs" >&2
     exit 1
   }
 done
