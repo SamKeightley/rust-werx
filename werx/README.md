@@ -10,22 +10,23 @@ optimizations adapted from frontier systems research and the Dekker / ULSC archi
 
 ## Quick Verification
 
-Because `werx/` declares its own standalone Cargo workspace with zero external crate or C++
-dependencies, it builds and runs its unit and adversarial stress tests directly:
-
 ```sh
 cargo test --manifest-path werx/Cargo.toml
+# Or run the full fmt + clippy (-D warnings) + unsafe-forbid + test gate:
+./werx/scripts/verify.sh        # Linux / macOS
+pwsh ./werx/scripts/verify.ps1  # Windows
 ```
 
-## Workspace Crates (Phase 0)
+## Workspace Crates
 
 | Crate | Responsibility |
 |---|---|
-| `werx-lexer` | Chunked UTF-8 lexical scanner and deterministic `SymbolId` interner |
-| `werx-syntax-soa` | Cache-packed `FlatSyntaxStore` parser and Set-of-Scopes hygiene algebra |
+| `werx-lexer` | Chunked UTF-8 lexical scanner for Rust items, generics, lifetimes, macros & symbols |
+| `werx-syntax-soa` | Cache-packed `FlatSyntaxStore` parser, Set-of-Scopes hygiene & Tarski fixed-point globs |
 | `werx-pce-kernel` | Linear-time $O(N)$ Proof-Carrying Elaboration (PCE) type/trait/borrow verifier |
 | `werx-refine` | Decidable Difference-Bound Matrix (DBM) range & zero-panic index prover |
 | `werx-rvsdg` | Placement-RVSDG IR, ULSC Laminar Strata (`S0..S3`), AoS-to-SoA planner & `QF_ABV` SMT emitter |
+| `werx-bcast` | ULSC 128-bit alpha-invariant BCAST semantic hasher & `.rsk` binary capsule Dekker bridge |
 
 ## Documentation Index
 
@@ -37,3 +38,7 @@ cargo test --manifest-path werx/Cargo.toml
    Placement-RVSDG, `?Move`/`?Leak`, Laminar Strata demotion, SoA planes, and `using` register ABI.
 4. [`docs/04-upstream-strategy-and-stress-plan.md`](docs/04-upstream-strategy-and-stress-plan.md) —
    Upstream wedge strategy, Forge policy compliance, 3-way bisimulation, and stress-test matrix.
+5. [`docs/05-roadmap-and-milestones.md`](docs/05-roadmap-and-milestones.md) —
+   Phase 0–4 milestone tracker and verification gates.
+6. [`docs/06-thousand-improvements-atlas.md`](docs/06-thousand-improvements-atlas.md) —
+   The 1,000-Improvement Atlas: 20 structural domains $\times$ 50 concrete upgrades across Rust.

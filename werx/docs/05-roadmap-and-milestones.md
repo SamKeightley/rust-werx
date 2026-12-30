@@ -8,10 +8,11 @@ Issues are toggled on in repository settings).
 
 ---
 
-## Milestone 0: `#![forbid(unsafe_code)]` Core Bootstrap & Specs (Active / Landed)
+## Milestone 0: `#![forbid(unsafe_code)]` Core Bootstrap & Specs (Completed)
 
-- [x] `werx/docs/01..05`: Architecture, Dekker/ULSC bridge, PCE calculus, Placement-RVSDG,
-  upstream Forge/REUSE-compliant wedge strategy, and 6-vector stress matrix.
+- [x] `werx/docs/01..06`: Architecture, Dekker/ULSC bridge, PCE calculus, Placement-RVSDG,
+  upstream Forge/REUSE-compliant wedge strategy, 6-vector stress matrix, and 1,000-Improvement
+  Atlas.
 - [x] `werx-lexer`: 32-byte chunked UTF-8 lexical scanner and deterministic `BTreeMap` symbol
   interner.
 - [x] `werx-syntax-soa`: Cache-packed `FlatSyntaxStore` parser and Matthew Flatt Set-of-Scopes
@@ -22,21 +23,24 @@ Issues are toggled on in repository settings).
   index prover.
 - [x] `werx-rvsdg`: Placement-RVSDG IR store, automatic unmodified-Rust `Box` -> `S0FrameLocal`
   Laminar Strata demotion slice, 64-byte AoS-to-SoA plane planner, and `QF_ABV` SMT-LIB2 emitter.
-- [ ] Add standalone GitHub Actions CI workflow running `cargo test --manifest-path werx/Cargo.toml`
-  and `rustfmt --check` on every commit.
+- [x] `werx/ci/werx-ci.yml`, `werx/scripts/verify.ps1`, and `werx/scripts/verify.sh` verification
+  gates (`rustfmt`, `clippy -D warnings`, `#![forbid(unsafe_code)]`, and stress tests).
 
 ---
 
-## Milestone 1: Full Rust 2015–2024 SoA Frontend & `WorkspaceEnv` Signature Freeze
+## Milestone 1: Full Rust 2015–2024 SoA Frontend & `WorkspaceEnv` Signature Freeze (In Progress)
 
-- [ ] Scale `FlatSyntaxStore` parser to full Rust 2015–2024 item, pattern, generic, trait, and
-  expression syntax (validated against `../library/core`).
-- [ ] Implement Tarski fixed-point module namespace & `macro_rules!` expansion loop (`$crate`,
-  `tt` vs. `ident` fragment boundaries, mutually recursive `use *` globs).
+- [x] Expand `FlatSyntaxStore` parser to top-level Rust `struct`, `enum`, `trait`, `impl`,
+  generics/lifetimes, `mod`, `use` globs, and `macro_rules!` definitions/invocations.
+- [x] Implement `TarskiNamespaceLattice` fixed-point solver for mutually recursive `use *` globs
+  and item-producing macros.
+- [x] Implement `werx-bcast` 128-bit alpha-invariant BCAST semantic hasher and `.rsk` binary
+  capsule Dekker interchange bridge.
+- [ ] Scale expression/pattern grammar (`match`, closures, `async`/`await`, slices, `where` clauses)
+  to parse `../library/core` end-to-end.
 - [ ] Build out-of-process content-hashed `proc_macro` Wasm/RPC bridge for legacy `#[derive]`
   crates (`serde`, `clap`, `tokio`).
-- [ ] Implement Phase-2 `WorkspaceEnv` global signature freezer with ULSC 128-bit BCAST
-  alpha-invariant signature hashing.
+- [ ] Wire Phase-2 `WorkspaceEnv` multi-crate parallel signature freezer over `Bcast128`.
 
 ---
 
@@ -75,7 +79,6 @@ Issues are toggled on in repository settings).
   `werx`) with AST/IR delta shrinking across `../tests/ui`.
 - [ ] Ship `cargo werx` drop-in workspace daemon for zero-config compilation of unmodified Cargo
   projects (Wedge 1).
-- [ ] Connect `werx` PCE lowering to ULSC's `.rsk` surface lens (`SamKeightley/dekker`) so Dekker
-  workspaces ingest verified safe Rust crates directly.
+- [ ] Connect `werx-bcast` `.rsk` capsules directly to `SamKeightley/dekker`'s `ulsc-lens` crate.
 - [ ] Gate opt-in frontier extensions (`?Move`, `?Leak`, disjoint `view` borrows, `SoaVec<T>`, and
   lexical `using` capability ABI `werx-abi-v1`).
