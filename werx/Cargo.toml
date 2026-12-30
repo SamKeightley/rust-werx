@@ -9,6 +9,7 @@ members = [
     "crates/werx-refine",
     "crates/werx-rvsdg",
     "crates/werx-syntax-soa",
+    "crates/werx-workspace",
 ]
 
 [workspace.package]
