@@ -19,25 +19,61 @@ pub struct LoanId(pub u32);
 pub enum TypeKind {
     Never,
     Prim(u16),
-    Adt { def_id: u32, args_start: u32, args_len: u16 },
-    Ref { origin: OriginId, mutable: bool, inner: TypeId },
-    RawPtr { mutable: bool, inner: TypeId },
-    DynTrait { trait_id: TraitId },
-    FnItem { sig_id: u32, captures_len: u16 },
-    FnPtr { sig_id: u32 },
+    Adt {
+        def_id: u32,
+        args_start: u32,
+        args_len: u16,
+    },
+    Ref {
+        origin: OriginId,
+        mutable: bool,
+        inner: TypeId,
+    },
+    RawPtr {
+        mutable: bool,
+        inner: TypeId,
+    },
+    DynTrait {
+        trait_id: TraitId,
+    },
+    FnItem {
+        sig_id: u32,
+        captures_len: u16,
+    },
+    FnPtr {
+        sig_id: u32,
+    },
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub enum CoreAdjStep {
     BuiltinDeref,
-    OverloadedDeref { impl_witness: WitnessId, is_mut: bool, target_ty: TypeId },
-    BorrowShared { origin: OriginId },
-    BorrowMut { origin: OriginId, two_phase: bool },
-    MutToSharedRef { target_origin: OriginId },
-    RefToRawPtr { mutable: bool },
-    UnsizeVtable { vtable_witness: WitnessId, trait_id: TraitId },
+    OverloadedDeref {
+        impl_witness: WitnessId,
+        is_mut: bool,
+        target_ty: TypeId,
+    },
+    BorrowShared {
+        origin: OriginId,
+    },
+    BorrowMut {
+        origin: OriginId,
+        two_phase: bool,
+    },
+    MutToSharedRef {
+        target_origin: OriginId,
+    },
+    RefToRawPtr {
+        mutable: bool,
+    },
+    UnsizeVtable {
+        vtable_witness: WitnessId,
+        trait_id: TraitId,
+    },
     ReifyFnPtr,
-    NeverCoerce { target_ty: TypeId },
+    NeverCoerce {
+        target_ty: TypeId,
+    },
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
@@ -134,7 +170,10 @@ pub struct PceKernelEnv<'a> {
 
 impl<'a> PceKernelEnv<'a> {
     fn ty(&self, id: TypeId) -> Result<TypeKind, KernelError> {
-        self.types.get(id.0 as usize).copied().ok_or(KernelError::OutOfBoundsIndex)
+        self.types
+            .get(id.0 as usize)
+            .copied()
+            .ok_or(KernelError::OutOfBoundsIndex)
     }
 
     pub fn verify_all_witnesses(&self) -> Result<(), KernelError> {
@@ -193,12 +232,23 @@ impl<'a> PceKernelEnv<'a> {
                 (CoreAdjStep::BuiltinDeref, TypeKind::Ref { inner, .. })
                 | (CoreAdjStep::BuiltinDeref, TypeKind::RawPtr { inner, .. }) => inner,
 
-                (CoreAdjStep::OverloadedDeref { impl_witness, is_mut, target_ty }, _) => {
+                (
+                    CoreAdjStep::OverloadedDeref {
+                        impl_witness,
+                        is_mut,
+                        target_ty,
+                    },
+                    _,
+                ) => {
                     let w = self
                         .witnesses
                         .get(impl_witness.0 as usize)
                         .ok_or(KernelError::OutOfBoundsIndex)?;
-                    let expected = if is_mut { self.deref_mut_trait } else { self.deref_trait };
+                    let expected = if is_mut {
+                        self.deref_mut_trait
+                    } else {
+                        self.deref_trait
+                    };
                     if w.proven_self_ty != cur_ty
                         || w.proven_trait_id != expected
                         || w.assoc_ty != Some(target_ty)
@@ -213,15 +263,29 @@ impl<'a> PceKernelEnv<'a> {
 
                 (
                     CoreAdjStep::MutToSharedRef { target_origin },
-                    TypeKind::Ref { mutable: true, inner, .. },
+                    TypeKind::Ref {
+                        mutable: true,
+                        inner,
+                        ..
+                    },
                 ) => intern_ref(target_origin, false, inner)?,
 
                 (
                     CoreAdjStep::RefToRawPtr { mutable: want_mut },
-                    TypeKind::Ref { mutable: have_mut, inner, .. },
+                    TypeKind::Ref {
+                        mutable: have_mut,
+                        inner,
+                        ..
+                    },
                 ) if !want_mut || have_mut => intern_ptr(want_mut, inner)?,
 
-                (CoreAdjStep::UnsizeVtable { vtable_witness, trait_id }, _) => {
+                (
+                    CoreAdjStep::UnsizeVtable {
+                        vtable_witness,
+                        trait_id,
+                    },
+                    _,
+                ) => {
                     let w = self
                         .witnesses
                         .get(vtable_witness.0 as usize)
@@ -232,9 +296,13 @@ impl<'a> PceKernelEnv<'a> {
                     intern_dyn(trait_id)?
                 }
 
-                (CoreAdjStep::ReifyFnPtr, TypeKind::FnItem { sig_id, captures_len: 0 }) => {
-                    intern_fn_ptr(sig_id)?
-                }
+                (
+                    CoreAdjStep::ReifyFnPtr,
+                    TypeKind::FnItem {
+                        sig_id,
+                        captures_len: 0,
+                    },
+                ) => intern_fn_ptr(sig_id)?,
 
                 (CoreAdjStep::NeverCoerce { target_ty }, TypeKind::Never) => target_ty,
 
@@ -246,7 +314,10 @@ impl<'a> PceKernelEnv<'a> {
 
     pub fn verify_borrow_cert(&self, cert: &BorrowCertificate) -> Result<(), KernelError> {
         match *cert {
-            BorrowCertificate::StructuredBitmask { joins_start, joins_len } => {
+            BorrowCertificate::StructuredBitmask {
+                joins_start,
+                joins_len,
+            } => {
                 let start = joins_start as usize;
                 let joins = self
                     .join_masks
@@ -296,9 +367,11 @@ impl<'a> PceKernelEnv<'a> {
                     Ok(&table[idx..idx + w])
                 };
 
+                let s_start = seed_loans_start as usize;
+                let s_end = (seed_loans_start + seed_loans_len) as usize;
                 let seeds = self
                     .seed_loans
-                    .get(seed_loans_start as usize..(seed_loans_start + seed_loans_len) as usize)
+                    .get(s_start..s_end)
                     .ok_or(KernelError::OutOfBoundsIndex)?;
                 for &(origin, loan) in seeds {
                     let words = origin_slice(origin)?;
@@ -310,9 +383,11 @@ impl<'a> PceKernelEnv<'a> {
                     }
                 }
 
+                let e_start = subset_edges_start as usize;
+                let e_end = (subset_edges_start + subset_edges_len) as usize;
                 let edges = self
                     .subset_edges
-                    .get(subset_edges_start as usize..(subset_edges_start + subset_edges_len) as usize)
+                    .get(e_start..e_end)
                     .ok_or(KernelError::OutOfBoundsIndex)?;
                 for edge in edges {
                     let sub_w = origin_slice(edge.sub)?;
@@ -327,9 +402,11 @@ impl<'a> PceKernelEnv<'a> {
                     }
                 }
 
+                let k_start = invalidations_start as usize;
+                let k_end = (invalidations_start + invalidations_len) as usize;
                 let kills = self
                     .invalidations
-                    .get(invalidations_start as usize..(invalidations_start + invalidations_len) as usize)
+                    .get(k_start..k_end)
                     .ok_or(KernelError::OutOfBoundsIndex)?;
                 for k in kills {
                     let live_w = origin_slice(k.live_origin)?;
@@ -380,8 +457,10 @@ mod tests {
             required_predicates_start: 0,
             required_predicates_len: 1,
         }];
-        let preds = [TraitPredicate { self_ty: TypeId(0), trait_id: TraitId(10) }];
-        // Self-referential witness: child points to WitnessId(0) at index 0
+        let preds = [TraitPredicate {
+            self_ty: TypeId(0),
+            trait_id: TraitId(10),
+        }];
         let witnesses = [TraitWitnessNode {
             impl_id: 0,
             proven_self_ty: TypeId(0),
@@ -398,7 +477,10 @@ mod tests {
         env.witnesses = &witnesses;
         env.witness_children = &children;
 
-        assert_eq!(env.verify_all_witnesses(), Err(KernelError::InvalidTraitWitness(WitnessId(0))));
+        assert_eq!(
+            env.verify_all_witnesses(),
+            Err(KernelError::InvalidTraitWitness(WitnessId(0)))
+        );
     }
 
     #[test]
@@ -406,13 +488,16 @@ mod tests {
         let bad_linear = [RegionJoinMask {
             linear_slots_mask: 0b0101,
             left_consumed_mask: 0b0101,
-            right_consumed_mask: 0b0001, // Slot 2 leaked on right branch!
+            right_consumed_mask: 0b0001,
             active_excl_view_a: 0b0010,
             active_excl_view_b: 0b1000,
         }];
         let mut env = empty_env();
         env.join_masks = &bad_linear;
-        let cert = BorrowCertificate::StructuredBitmask { joins_start: 0, joins_len: 1 };
+        let cert = BorrowCertificate::StructuredBitmask {
+            joins_start: 0,
+            joins_len: 1,
+        };
         assert_eq!(
             env.verify_borrow_cert(&cert),
             Err(KernelError::LinearConsumptionMismatch { slot_diff: 0b0100 })
@@ -423,33 +508,41 @@ mod tests {
             left_consumed_mask: 0b0001,
             right_consumed_mask: 0b0001,
             active_excl_view_a: 0b0110,
-            active_excl_view_b: 0b0010, // Bit 1 overlaps!
+            active_excl_view_b: 0b0010,
         }];
         env.join_masks = &bad_view;
         assert_eq!(
             env.verify_borrow_cert(&cert),
-            Err(KernelError::OverlappingExclusiveViews { conflict_mask: 0b0010 })
+            Err(KernelError::OverlappingExclusiveViews {
+                conflict_mask: 0b0010
+            })
         );
     }
 
     #[test]
     fn stress_polonius_multi_word_origin_dag_catches_poisoned_loan_bit() {
-        // 4 origins x 10 words (640 loans capacity)
         let mut words = vec![0u64; 40];
-        // Seed loan 477 (word 7, bit 29) into Origin 0, flowing 0 -> 1 -> 2
         let word_idx = 477 / 64;
         let bit_mask = 1u64 << (477 % 64);
-        words[0 * 10 + word_idx] |= bit_mask;
-        words[1 * 10 + word_idx] |= bit_mask;
-        words[2 * 10 + word_idx] |= bit_mask;
+        words[word_idx] |= bit_mask;
+        words[10 + word_idx] |= bit_mask;
+        words[20 + word_idx] |= bit_mask;
 
         let seeds = [(OriginId(0), LoanId(477))];
         let edges = [
-            OriginSubsetEdge { sub: OriginId(0), sup: OriginId(1) },
-            OriginSubsetEdge { sub: OriginId(1), sup: OriginId(2) },
+            OriginSubsetEdge {
+                sub: OriginId(0),
+                sup: OriginId(1),
+            },
+            OriginSubsetEdge {
+                sub: OriginId(1),
+                sup: OriginId(2),
+            },
         ];
-        // Origin 3 is live when Loan 477 is invalidated (valid initially: Origin 3 doesn't hold 477)
-        let kills = [LoanInvalidationCheck { killed_loan: LoanId(477), live_origin: OriginId(3) }];
+        let kills = [LoanInvalidationCheck {
+            killed_loan: LoanId(477),
+            live_origin: OriginId(3),
+        }];
 
         let cert = BorrowCertificate::PreSolvedOriginDag {
             num_origins: 4,
@@ -470,8 +563,7 @@ mod tests {
         env.invalidations = &kills;
         assert_eq!(env.verify_borrow_cert(&cert), Ok(()));
 
-        // Poison Origin 3 with Loan 477 and verify O(N) kernel traps immediately
-        words[3 * 10 + word_idx] |= bit_mask;
+        words[30 + word_idx] |= bit_mask;
         env.bitset_words = &words;
         assert_eq!(
             env.verify_borrow_cert(&cert),

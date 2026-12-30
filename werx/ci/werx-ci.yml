@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#
+# Ready-to-copy workflow for `.github/workflows/werx-ci.yml` (kept in `werx/ci/` so commits succeed
+# without requiring the elevated GitHub `workflow` OAuth scope on the MCP connector).
+
+name: werx-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'werx/**'
+      - '.github/workflows/werx-ci.yml'
+  pull_request:
+    paths:
+      - 'werx/**'
+      - '.github/workflows/werx-ci.yml'
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify-werx:
+    name: werx (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Verify #![forbid(unsafe_code)] policy across werx crates
+        shell: bash
+        run: |
+          for crate_lib in werx/crates/*/src/lib.rs; do
+            grep -q '#!\[forbid(unsafe_code)\]' "$crate_lib" || {
+              echo "Missing #![forbid(unsafe_code)] in $crate_lib"
+              exit 1
+            }
+          done
+
+      - name: Check formatting (rustfmt)
+        run: cargo fmt --manifest-path werx/Cargo.toml --all -- --check
+
+      - name: Run strict lints (clippy -D warnings)
+        run: cargo clippy --manifest-path werx/Cargo.toml --workspace --all-targets -- -D warnings
+
+      - name: Run unit and adversarial stress tests
+        run: cargo test --manifest-path werx/Cargo.toml --workspace -- --nocapture
