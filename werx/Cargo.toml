@@ -4,6 +4,7 @@
 resolver = "2"
 members = [
     "crates/werx-bcast",
+    "crates/werx-elaborate",
     "crates/werx-lexer",
     "crates/werx-pce-kernel",
     "crates/werx-refine",
