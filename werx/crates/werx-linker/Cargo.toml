@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "werx-linker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+werx-codegen = { path = "../werx-codegen" }
+
+[lints]
+workspace = true

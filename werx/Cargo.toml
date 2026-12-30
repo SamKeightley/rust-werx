@@ -7,6 +7,7 @@ members = [
     "crates/werx-codegen",
     "crates/werx-elaborate",
     "crates/werx-lexer",
+    "crates/werx-linker",
     "crates/werx-pce-kernel",
     "crates/werx-refine",
     "crates/werx-rvsdg",
